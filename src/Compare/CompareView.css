@@ -1,0 +1,504 @@
+.compare-view {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.compare-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 56px;
+  padding: 12px 16px;
+  background: var(--bg-deep);
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+}
+
+.compare-title {
+  margin-right: 12px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.compare-side-label {
+  color: var(--text-2);
+}
+
+.compare-arrow {
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: 14px;
+}
+
+.compare-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.compare-actions .toolbar-btn {
+  width: auto;
+}
+
+.compare-select {
+  max-width: 220px;
+  height: 32px;
+  padding: 0 8px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  font: inherit;
+}
+
+.compare-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px;
+  color: var(--text-2);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.compare-toggle input {
+  accent-color: var(--accent);
+}
+
+.compare-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.compare-editor {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.compare-empty-hint {
+  position: absolute;
+  top: 40%;
+  left: 75%;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transform: translate(-50%, -50%);
+  color: var(--text-3);
+  font-size: 16px;
+  pointer-events: none;
+}
+
+.compare-changes {
+  width: 320px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--line);
+  background: var(--bg-deep);
+  font-size: 14px;
+  overflow: hidden;
+}
+
+.compare-summary {
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 4px;
+  white-space: nowrap;
+  gap: 16px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Shown in place of the change list when both sides match */
+.compare-same {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 48px 24px;
+  text-align: center;
+}
+
+.compare-same-badge {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 8px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--pos) 14%, transparent);
+  color: var(--pos);
+  animation: compare-same-in var(--mid) var(--ease);
+}
+
+.compare-same-title {
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.compare-same-text {
+  color: var(--text-2);
+  line-height: 1.5;
+}
+
+.compare-same-meta {
+  margin-top: 8px;
+  color: var(--text-3);
+  font-size: 13px;
+}
+
+.compare-same-meta code {
+  font-family: var(--font-mono);
+  color: var(--text-2);
+}
+
+@keyframes compare-same-in {
+  from { opacity: 0; transform: scale(0.8); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .compare-same-badge { animation: none; }
+}
+
+.compare-nav {
+  display: flex;
+  gap: 8px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.compare-list {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.compare-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 8px 16px 8px 14px;
+  background: none;
+  border: none;
+  border-left: 2px solid transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--fast) var(--ease);
+}
+
+.compare-item:hover,
+.compare-item:focus-visible {
+  background: var(--surface);
+}
+
+.compare-item-path {
+  font-family: var(--font-mono);
+  color: var(--text);
+  word-break: break-all;
+}
+
+.compare-item-values {
+  font-family: var(--font-mono);
+  color: var(--text-2);
+  word-break: break-all;
+}
+
+.chg-added { color: var(--pos); }
+.chg-removed { color: var(--neg); }
+.chg-changed { color: var(--accent-text); }
+.compare-item.chg-added { border-left-color: var(--pos); }
+.compare-item.chg-removed { border-left-color: var(--neg); }
+.compare-item.chg-changed { border-left-color: var(--accent); }
+
+.compare-message {
+  padding: 12px 16px;
+  color: var(--text-2);
+}
+
+.compare-options {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding-top: 4px;
+}
+
+.compare-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.compare-field-grow {
+  flex: 1;
+  min-width: 240px;
+}
+
+.compare-input {
+  flex: 1;
+  height: 28px;
+  padding: 0 8px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  font-family: var(--font-mono);
+  font-size: 14px;
+}
+
+.compare-input:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.compare-input-short {
+  flex: none;
+  width: 96px;
+}
+
+.compare-row {
+  position: relative;
+}
+
+.compare-row.active .compare-item {
+  background: var(--raised);
+}
+
+.compare-copy {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  padding: 2px 8px;
+  background: var(--raised);
+  color: var(--text-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--fast) var(--ease);
+}
+
+.compare-row:hover .compare-copy,
+.compare-copy:focus-visible {
+  opacity: 1;
+}
+
+.compare-copy:hover {
+  color: var(--text);
+}
+
+@media (max-width: 768px) {
+  .compare-body { flex-direction: column; }
+  .compare-changes { width: 100%; height: 40%; border-left: none; border-top: 1px solid var(--line); }
+  .compare-empty-hint { left: 50%; }
+}
+
+/* --- Semantic highlights: only the exact value or entry that changed --- */
+.chg-moved { color: var(--moved, #6ea8fe); }
+.compare-item.chg-moved { border-left-color: var(--moved, #6ea8fe); }
+
+.compare-editor .sd-mark { border-radius: 3px; }
+.compare-editor .sd-added { background: color-mix(in srgb, var(--pos) 26%, transparent); }
+.compare-editor .sd-removed { background: color-mix(in srgb, var(--neg) 26%, transparent); }
+.compare-editor .sd-changed {
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+.compare-editor .sd-moved { background: color-mix(in srgb, #6ea8fe 24%, transparent); }
+
+/* The editor's own line diff is kept only to line both sides up: hide its colours. */
+.compare-editor .monaco-diff-editor .line-insert,
+.compare-editor .monaco-diff-editor .line-delete,
+.compare-editor .monaco-diff-editor .char-insert,
+.compare-editor .monaco-diff-editor .char-delete,
+.compare-editor .monaco-diff-editor .gutter-insert,
+.compare-editor .monaco-diff-editor .gutter-delete {
+  background: transparent !important;
+  border: none !important;
+}
+
+/* --- Compare as its own section: a bar per side above the editors --- */
+.compare-back {
+  width: auto;
+  margin-right: 4px;
+}
+
+.compare-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.compare-sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-deep);
+}
+
+.compare-side {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 16px;
+}
+
+.compare-side + .compare-side {
+  border-left: 1px solid var(--line);
+}
+
+.compare-side-name {
+  margin-right: auto;
+  font-weight: 500;
+}
+
+.compare-side-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.compare-side-actions .toolbar-btn {
+  width: auto;
+}
+
+.compare-side-actions .compare-select {
+  max-width: 140px;
+}
+
+.compare-editor .compare-empty-left { left: 25%; }
+.compare-editor .compare-empty-right { left: 75%; }
+
+/* Share link: optional note box, and the note banner the receiver sees */
+.compare-share {
+  position: relative;
+}
+
+.compare-share-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 320px;
+  padding: 12px;
+  background: var(--raised);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-card);
+  box-shadow: var(--float);
+}
+
+.compare-share-label {
+  color: var(--text);
+  font-size: 14px;
+}
+
+.compare-share-label span {
+  color: var(--text-3);
+}
+
+.compare-share-note {
+  resize: vertical;
+  padding: 8px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  font: inherit;
+  font-size: 14px;
+}
+
+.compare-share-note:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.compare-share-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.compare-share-count {
+  margin-right: auto;
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.compare-share-row .toolbar-btn {
+  width: auto;
+}
+
+.compare-share-copy {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.compare-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 16px;
+  background: var(--accent-soft);
+  border-bottom: 1px solid var(--accent-line);
+}
+
+.compare-note-label {
+  flex: none;
+  color: var(--accent-text);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 22px;
+}
+
+.compare-note-text {
+  flex: 1;
+  margin: 0;
+  color: var(--text);
+  line-height: 22px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.compare-note-close {
+  flex: none;
+  padding: 0 4px;
+  background: none;
+  border: none;
+  color: var(--text-2);
+  font-size: 18px;
+  line-height: 22px;
+  cursor: pointer;
+}
+
+.compare-note-close:hover {
+  color: var(--text);
+}

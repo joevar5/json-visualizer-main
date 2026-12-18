@@ -1,4 +1,5 @@
 import React, { useState, useCallback } from 'react';
+import Icon from '../components/Icon';
 
 const URL_REGEX = /^https?:\/\/\S+$/i;
 
@@ -74,7 +75,7 @@ export const ValueRenderer = ({ value, query }) => {
 
   if (type === 'string') {
     if (value === '') {
-      return <span className="tv-placeholder">value</span>;
+      return <span className="tv-placeholder">empty</span>;
     }
     if (URL_REGEX.test(value)) {
       return (
@@ -117,9 +118,10 @@ export const CopyPathButton = ({ path }) => {
     <button
       className={`tv-copy-btn ${copied ? 'copied' : ''}`}
       onClick={handleCopy}
-      title={copied ? 'Copied!' : `Copy path: ${toDisplayPath(path)}`}
+      title={copied ? 'Copied' : `Copy path: ${toDisplayPath(path)}`}
+      aria-label={copied ? 'Copied' : 'Copy path'}
     >
-      {copied ? '✓' : '⧉'}
+      <Icon name={copied ? 'check' : 'copy'} size={12} />
     </button>
   );
 };

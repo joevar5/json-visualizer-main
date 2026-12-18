@@ -2,6 +2,9 @@ import React, { useRef, useEffect, useState, useCallback } from "react";
 import Editor from "@monaco-editor/react";
 import Toolbar from "./Toolbar";
 import "./MonoEditor.css";
+import { themeName, defineTraceTheme } from "./monacoTheme";
+import { useTheme } from "../utils/theme";
+import { repairJson } from "../utils/jsonRepair";
 
 const MonoEditor = ({
   value,
@@ -13,13 +16,17 @@ const MonoEditor = ({
   onLoadRecent,
   onRemoveRecent,
   onClearRecent,
+  onCompare,
 }) => {
   const editorRef = useRef(null);
+  const theme = useTheme();
   const containerRef = useRef(null);
   const [isValid, setIsValid] = useState(true);
   const [validationMessage, setValidationMessage] = useState("");
+  // What the last Fix JSON changed; shown while the text is still the fixed version.
+  const [fixReport, setFixReport] = useState(null);
 
-  // Auto-validate and attempt to fix JSON
+  // Validate (fixing is a button now, so typing is never rewritten under the cursor)
   const validateAndFixJSON = useCallback((jsonString) => {
     if (!jsonString || jsonString.trim() === '') {
       setIsValid(false);
@@ -31,7 +38,7 @@ const MonoEditor = ({
       // Try to parse as-is
       JSON.parse(jsonString);
       setIsValid(true);
-      setValidationMessage("Valid JSON (RFC 8259)");
+      setValidationMessage("Parses as RFC 8259");
     } catch (error) {
       // Extract line and column from error message
       const positionMatch = error.message.match(/position (\d+)/);
@@ -47,30 +54,10 @@ const MonoEditor = ({
         detailedError = `${error.message} | Near: "${beforeError}[HERE]${atError}"`;
       }
 
-      // Try to auto-fix common issues
-      let fixed = jsonString;
-
-      // Fix unquoted keys: {name: "value"} -> {"name": "value"}
-      fixed = fixed.replace(/(\{|,)\s*([a-zA-Z_$][a-zA-Z0-9_$]*)\s*:/g, '$1"$2":');
-
-      // Fix single quotes to double quotes
-      fixed = fixed.replace(/'/g, '"');
-
-      // Remove trailing commas
-      fixed = fixed.replace(/,(\s*[}\]])/g, '$1');
-
-      try {
-        JSON.parse(fixed);
-        // Auto-fix successful
-        onChange(fixed);
-        setIsValid(true);
-        setValidationMessage("Auto-fixed and validated ✓");
-      } catch (fixError) {
-        setIsValid(false);
-        setValidationMessage(detailedError);
-      }
+      setIsValid(false);
+      setValidationMessage(detailedError);
     }
-  }, [onChange]); // Add onChange as dependency
+  }, []);
 
   // Validate on value change (with performance optimization for large files)
   useEffect(() => {
@@ -80,7 +67,7 @@ const MonoEditor = ({
         try {
           JSON.parse(value);
           setIsValid(true);
-          setValidationMessage("Valid JSON (large file - auto-fix disabled)");
+          setValidationMessage("Parses as RFC 8259");
         } catch (error) {
           setIsValid(false);
           setValidationMessage(`Error: ${error.message}`);
@@ -103,13 +90,23 @@ const MonoEditor = ({
 
 
 
+  const handleFix = () => {
+    const result = repairJson(value);
+    if (result.error) {
+      setFixReport({ text: value, error: result.error });
+      return;
+    }
+    onChange(result.text);
+    setFixReport({ text: result.text, fixes: result.fixes });
+  };
+
   const handleFormat = () => {
     try {
       const parsed = JSON.parse(value);
       const formatted = JSON.stringify(parsed, null, 2);
       onChange(formatted);
     } catch (error) {
-      alert("Cannot format invalid JSON. Please fix errors first.");
+      alert("Fix the errors first, then format");
     }
   };
 
@@ -119,16 +116,16 @@ const MonoEditor = ({
       const minified = JSON.stringify(parsed);
       onChange(minified);
     } catch (error) {
-      alert("Cannot minify invalid JSON. Please fix errors first.");
+      alert("Fix the errors first, then minify");
     }
   };
 
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(value);
-      alert("JSON copied to clipboard!");
+      alert("Copied to clipboard");
     } catch (error) {
-      alert("Failed to copy to clipboard");
+      alert("Could not copy to the clipboard");
     }
   };
 
@@ -144,7 +141,7 @@ const MonoEditor = ({
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
     } catch (error) {
-      alert("Failed to download JSON");
+      alert("Could not download the file");
     }
   };
 
@@ -182,6 +179,9 @@ const MonoEditor = ({
         jsonCode={value}
         setJsonCode={onChange}
         onFormat={handleFormat}
+        onFix={handleFix}
+        fixReport={fixReport && fixReport.text === value ? fixReport : null}
+        onDismissFix={() => setFixReport(null)}
         onMinify={handleMinify}
         onCopy={handleCopy}
         onDownload={handleDownload}
@@ -194,6 +194,7 @@ const MonoEditor = ({
         onLoadRecent={onLoadRecent}
         onRemoveRecent={onRemoveRecent}
         onClearRecent={onClearRecent}
+        onCompare={onCompare}
       />
 
       <div className="editor-wrapper">
@@ -202,7 +203,8 @@ const MonoEditor = ({
           defaultLanguage="json"
           value={value}
           onChange={onChange}
-          theme="vs-dark"
+          theme={themeName(theme)}
+          beforeMount={defineTraceTheme}
           onMount={handleEditorDidMount}
           options={{
             wordWrap: "on",
@@ -210,6 +212,11 @@ const MonoEditor = ({
             formatOnPaste: value.length < 100000,
             formatOnType: value.length < 100000,
             minimap: { enabled: false },
+            bracketPairColorization: { enabled: false },
+            fontFamily: "'IBM Plex Mono', ui-monospace, Menlo, monospace",
+            fontSize: 15,
+            lineHeight: 20,
+            padding: { top: 12 },
             scrollBeyondLastLine: false,
             folding: true,
             showFoldingControls: "always",

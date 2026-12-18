@@ -1,12 +1,24 @@
 .json-graph-container {
-  width: 100%;
-  height: 100%;
-  background-color: #1e1e1e;
+  position: relative;
   display: flex;
   flex-direction: column;
-  position: relative;
+  width: 100%;
+  height: 100%;
+  background-color: var(--bg);
 }
 
+/* Shared floating panel: search, menus, tooltips */
+.search-bar,
+.context-menu,
+.trace-tooltip,
+.graph-info-btn,
+.graph-icon-btn {
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--float);
+}
+
+/* --- Processing overlay --- */
 .graph-processing-overlay {
   position: absolute;
   inset: 0;
@@ -15,19 +27,19 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 14px;
-  background: rgba(26, 26, 26, 0.85);
-  backdrop-filter: blur(2px);
-  color: #a1a1aa;
-  font-family: 'Consolas', 'Monaco', monospace;
-  font-size: 13px;
+  gap: 12px;
+  background: var(--scrim);
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: 14px;
 }
 
+/* A spinner is live state, so it may loop */
 .graph-processing-spinner {
-  width: 32px;
-  height: 32px;
-  border: 3px solid #3d3d3d;
-  border-top-color: #3b82f6;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--raised);
+  border-top-color: var(--accent);
   border-radius: 50%;
   animation: graph-processing-spin 0.8s linear infinite;
 }
@@ -38,114 +50,73 @@
   }
 }
 
-/* Search Bar Styles */
+/* --- Search --- */
 .search-bar {
   position: absolute;
   top: 16px;
   left: 50%;
-  transform: translateX(-50%);
   z-index: 10;
   display: flex;
   align-items: center;
-  gap: 12px;
-  background: linear-gradient(135deg, #2d2d2d 0%, #1e1e1e 100%);
-  padding: 10px 16px;
-  border-radius: 12px;
-  box-shadow: 0 8px 24px -4px rgb(0 0 0 / 0.5), 0 4px 12px -2px rgb(0 0 0 / 0.3);
-  border: 1px solid #444;
-  backdrop-filter: blur(10px);
+  gap: 8px;
+  padding: 4px;
+  transform: translateX(-50%);
+  border-radius: var(--r-card);
 }
 
 .search-input-container {
   display: flex;
   align-items: center;
   gap: 8px;
-  background: #1a1a1a;
-  border: 1px solid #3d3d3d;
-  border-radius: 8px;
-  padding: 8px 12px;
-  transition: all 0.2s ease;
+  height: 32px;
+  padding: 0 8px 0 12px;
+  border-radius: var(--r);
+  transition: background-color var(--fast) var(--ease);
 }
 
 .search-input-container:focus-within {
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 3px rgb(59 130 246 / 0.1);
+  background: var(--bg-deep);
 }
 
 .search-icon {
-  color: #a1a1aa;
   flex-shrink: 0;
+  color: var(--text-3);
 }
 
 .search-input {
+  width: 280px;
   background: transparent;
   border: none;
   outline: none;
-  color: #e0e0e0;
-  font-family: 'Consolas', 'Monaco', monospace;
-  font-size: 13px;
-  width: 280px;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 15px;
 }
 
 .search-input::placeholder {
-  color: #666;
+  color: var(--text-3);
 }
 
-.search-clear-btn {
-  background: transparent;
-  border: none;
-  color: #a1a1aa;
-  cursor: pointer;
-  padding: 4px;
-  border-radius: 4px;
-  transition: all 0.2s ease;
-  font-size: 14px;
-  line-height: 1;
-}
-
-.search-clear-btn:hover {
-  background: #3d3d3d;
-  color: #e0e0e0;
-}
-
-.search-results {
+.search-clear-btn,
+.search-nav-btn {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding-left: 12px;
-  border-left: 1px solid #444;
-}
-
-.search-count {
-  color: #a1a1aa;
-  font-family: 'Consolas', 'Monaco', monospace;
-  font-size: 12px;
-  font-weight: 500;
-  min-width: 60px;
-  text-align: center;
-}
-
-.search-nav-btn {
-  background: #2d2d2d;
-  border: 1px solid #444;
-  color: #e0e0e0;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: var(--r-sm);
+  color: var(--text-2);
   cursor: pointer;
-  padding: 6px 10px;
-  border-radius: 6px;
-  transition: all 0.2s ease;
-  font-size: 14px;
-  line-height: 1;
-  font-weight: bold;
+  transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease);
 }
 
+.search-clear-btn:hover,
 .search-nav-btn:hover:not(:disabled) {
-  background: #3b82f6;
-  border-color: #3b82f6;
-  transform: translateY(-1px);
-}
-
-.search-nav-btn:active:not(:disabled) {
-  transform: translateY(0);
+  background: var(--raised);
+  color: var(--text);
 }
 
 .search-nav-btn:disabled {
@@ -153,454 +124,508 @@
   cursor: not-allowed;
 }
 
-/* Search match highlight */
-.node-search-match {
-  animation: pulse-glow 1.5s ease-in-out infinite;
+.search-results {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 4px 0 12px;
+  border-left: 1px solid var(--line);
 }
 
-@keyframes pulse-glow {
-
-  0%,
-  100% {
-    box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.3), 0 2px 4px -2px rgb(0 0 0 / 0.3), 0 0 0 0 rgb(251 191 36 / 0);
-  }
-
-  50% {
-    box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.3), 0 2px 4px -2px rgb(0 0 0 / 0.3), 0 0 20px 4px rgb(251 191 36 / 0.4);
-  }
+.search-count {
+  min-width: 56px;
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
 }
 
-.react-flow__node {
-  font-family: 'Consolas', 'Monaco', monospace;
-  font-size: 13px;
-  border-radius: 8px;
-  padding: 10px 15px;
-  text-align: left;
-  border: 1px solid #444;
-  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.3), 0 2px 4px -2px rgb(0 0 0 / 0.3);
+/* --- Nodes ---
+   Each node carries its JSON type in --type. Primitives show it as a stripe,
+   so the canvas reads like syntax highlighting. */
+.t-string { --type: var(--t-string); }
+.t-number { --type: var(--t-number); }
+.t-boolean { --type: var(--t-boolean); }
+.t-null { --type: var(--t-null); }
+.t-object,
+.t-array { --type: var(--text-3); }
+
+.react-flow__node.react-flow__node-default {
   width: 220px;
-  /* Enhanced smooth transitions for collapse/expand effect */
-  transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1),
-    opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1),
-    transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
-  background-color: #2d2d2d;
-  color: #e0e0e0;
-  transform-origin: center;
+  padding: 8px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r);
+  box-shadow: none;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 18px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  transition: opacity var(--slow) var(--ease), border-color var(--fast) var(--ease), background-color var(--fast) var(--ease);
 }
 
-/* Smooth fade out with scale and slight rotation for hidden nodes */
 .react-flow__node[data-hidden="true"] {
   opacity: 0;
-  transform: scale(0.3) translateX(-20px);
   pointer-events: none;
-  transition: all 0.35s cubic-bezier(0.4, 0, 1, 1),
-    opacity 0.25s ease-out,
-    transform 0.35s cubic-bezier(0.4, 0, 1, 1);
 }
 
-.react-flow__node:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.5), 0 4px 6px -4px rgb(0 0 0 / 0.5);
-  border-color: #666;
+.react-flow__node.react-flow__node-default:hover {
+  border-color: var(--line-hover);
+  box-shadow: none;
 }
 
-.node-object {
-  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
-  color: white;
-  border-color: #2563eb;
-  font-weight: 600;
+.react-flow__node.react-flow__node-default.selected,
+.react-flow__node.react-flow__node-default:focus,
+.react-flow__node.react-flow__node-default:focus-visible {
+  border-color: var(--accent);
+  box-shadow: none;
+}
+
+.react-flow__node.node-object {
+  background: var(--raised);
+  box-shadow: var(--highlight);
+  font-weight: 500;
   cursor: pointer;
-  /* Enhanced spring-like animation */
-  transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-.node-object:hover {
-  transform: translateY(-3px) scale(1.08);
-  box-shadow: 0 15px 25px -5px rgb(59 130 246 / 0.7), 0 8px 10px -4px rgb(59 130 246 / 0.5);
-  border-color: #60a5fa;
+.react-flow__node.node-object:hover {
+  background: var(--hover);
+  box-shadow: var(--highlight);
 }
 
-.node-object:active {
-  transform: translateY(0) scale(0.95);
-  transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+.react-flow__node.node-primitive {
+  border-left: 2px solid var(--type, var(--text-3));
+  padding-left: 11px;
+  color: var(--text-2);
 }
 
-.node-primitive {
-  background: #2d2d2d;
-  color: #e0e0e0;
-  border-left: 4px solid #10b981;
+.react-flow__node.t-more {
+  background: transparent;
+  border-style: dashed;
+  border-left-width: 1px;
+  color: var(--text-3);
 }
 
-.node-warning {
-  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-  color: white;
-  border-color: #d97706;
-  font-weight: 700;
-  font-size: 14px;
-  padding: 12px 18px;
+.react-flow__node.node-warning {
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 15px;
 }
 
+.react-flow__handle {
+  width: 6px;
+  height: 6px;
+  min-width: 0;
+  min-height: 0;
+  background: var(--raised);
+  border: 1px solid var(--line-strong);
+}
 
+/* --- Edges --- */
 .react-flow__edge-path {
-  stroke: #a1a1aa;
-  stroke-width: 2;
-  /* Smooth transition for edge visibility */
-  transition: opacity 0.35s ease-out, stroke-width 0.3s ease;
+  transition: opacity var(--slow) var(--ease);
 }
 
-/* Fade out edges smoothly when hidden */
 .react-flow__edge[data-hidden="true"] .react-flow__edge-path {
   opacity: 0;
-  stroke-width: 0;
 }
 
+/* --- Zoom controls --- */
 .react-flow__controls {
-  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.3);
-  border: 1px solid #444;
-  border-radius: 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r);
+  box-shadow: var(--float);
   overflow: hidden;
 }
 
 .react-flow__controls-button {
-  background-color: #2d2d2d;
-  border-bottom: 1px solid #444;
-  color: #a1a1aa;
+  width: 32px;
+  height: 32px;
+  padding: 8px;
+  background-color: var(--surface);
+  border-bottom: 1px solid var(--line);
+  color: var(--text-2);
+  transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease);
+}
+
+.react-flow__controls-button:last-child {
+  border-bottom: none;
 }
 
 .react-flow__controls-button:hover {
-  background-color: #3d3d3d;
-  color: #fff;
+  background-color: var(--raised);
+  color: var(--text);
 }
 
 .react-flow__controls-button svg {
   fill: currentColor;
 }
 
-/* End of file */
-/* Logic Info Button */
+.react-flow__attribution {
+  background: transparent;
+}
+
+.react-flow__attribution a {
+  color: var(--text-3);
+}
+
+/* --- Floating buttons --- */
+.graph-icon-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: var(--r);
+  color: var(--text-2);
+  cursor: pointer;
+  transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease);
+}
+
+.graph-icon-btn:hover {
+  background: var(--raised);
+  color: var(--text);
+}
+
+/* Sits just above the four zoom controls (4 x 32 + 15 margin + 8 gap) */
+.graph-features-btn {
+  position: absolute;
+  bottom: 152px;
+  left: 15px;
+  z-index: 10;
+}
+
 .graph-info-wrapper {
   position: absolute;
-  top: 20px;
-  right: 20px;
+  top: 16px;
+  right: 16px;
   z-index: 10;
 }
 
 .graph-info-btn {
   display: flex;
   align-items: center;
-  gap: 6px;
-  background: linear-gradient(135deg, rgba(45, 45, 45, 0.95) 0%, rgba(30, 30, 30, 0.95) 100%);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(68, 68, 68, 0.6);
-  color: #a1a1aa;
-  /* Using the same text color as 'Created by' */
-  padding: 8px 16px;
-  border-radius: 20px;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px 0 12px;
+  border-radius: var(--r-card);
+  color: var(--text-2);
+  font-size: 15px;
+  white-space: nowrap;
   cursor: pointer;
-  font-family: 'Consolas', 'Monaco', monospace;
-  /* Matching font */
-  font-size: 12px;
-  font-weight: 400;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease);
 }
 
 .graph-info-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
-  border-color: rgba(59, 130, 246, 0.5);
-  color: #fff;
+  background: var(--raised);
+  color: var(--text);
 }
 
-.graph-info-btn svg {
-  stroke: #a1a1aa;
-  transition: stroke 0.2s;
+.graph-info-btn.compact {
+  width: 40px;
+  padding: 0;
+  justify-content: center;
 }
 
-.graph-info-btn:hover svg {
-  stroke: #60A5FA;
-}
-/* Info Label Underline Animation */
-.graph-info-btn .info-label {
-  position: relative;
-  font-weight: 500;
-  display: inline-block;
+.graph-info-btn.compact .info-label {
+  display: none;
 }
 
-.graph-info-btn .info-label::after {
-  content: '';
-  position: absolute;
-  bottom: -2px;
-  left: 0;
-  width: 0;
-  height: 2px;
-  background: linear-gradient(90deg, #3b82f6, #60a5fa); /* Blue gradient */
-  transition: width 0.4s cubic-bezier(0.25, 0.8, 0.25, 1); /* Smooth ease-out */
-}
-
-/* Trigger animation on button hover */
-.graph-info-btn:hover .info-label::after {
-  width: 100%;
-}
-
-.graph-info-btn:hover .info-label {
-  color: #60a5fa; /* Light blue text on hover */
-  text-shadow: 0 0 12px rgba(59, 130, 246, 0.4);
-}
-
-/* Context Menu */
+/* --- Context menu --- */
 .context-menu {
   position: absolute;
   z-index: 1000;
-  background: rgba(45, 45, 45, 0.98);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(80, 80, 80, 0.5);
-  border-radius: 8px;
-  box-shadow: 0 10px 25px rgba(0,0,0,0.5);
-  padding: 6px;
-  min-width: 160px;
-  animation: fadeIn 0.1s ease-out;
+  min-width: 180px;
+  padding: 4px;
+  border-radius: var(--r-card);
+  animation: menu-in var(--mid) var(--ease);
 }
 
-.context-menu-item {
-  padding: 8px 12px;
-  color: #e2e8f0;
-  cursor: pointer;
-  font-size: 13px;
-  border-radius: 6px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  transition: all 0.2s;
-  font-weight: 500;
-}
-
-.context-menu-item:hover {
-  background: #3b82f6;
-  color: white;
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(5px); }
-  to { opacity: 1; transform: translateY(0); }
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
 }
 
 .context-menu-header {
-  padding: 8px 12px;
-  font-size: 11px;
-  text-transform: uppercase;
-  color: #94a3b8;
-  font-weight: 700;
-  border-bottom: 1px solid rgba(255,255,255,0.1);
-  margin-bottom: 4px;
-  letter-spacing: 0.5px;
+  padding: 8px 12px 4px;
+  color: var(--text-3);
+  font-size: 14px;
 }
 
-/* Trace Tooltip */
+.context-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--r);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color var(--fast) var(--ease);
+}
+
+.context-menu-item svg {
+  flex-shrink: 0;
+  color: var(--text-3);
+}
+
+.context-menu-item:hover {
+  background: var(--raised);
+}
+
+.context-menu-item.disabled {
+  color: var(--text-3);
+  font-family: var(--font-sans);
+  cursor: default;
+}
+
+.context-menu-item.disabled:hover {
+  background: transparent;
+}
+
+/* --- Path tooltip --- */
 .trace-tooltip {
   position: absolute;
-  background: rgba(20, 20, 20, 0.95);
-  backdrop-filter: blur(12px);
-  padding: 10px 14px;
-  border-radius: 8px;
-  border: 1px solid rgba(80, 80, 80, 0.5);
-  color: #f1f5f9;
-  font-size: 12px;
-  pointer-events: none; /* Let mouse pass through */
   z-index: 2000;
   max-width: 400px;
-  box-shadow: 0 8px 20px rgba(0,0,0,0.6);
-  animation: fadeInTooltip 0.2s ease-out;
-  font-family: 'Inter', system-ui, sans-serif;
+  padding: 8px 12px;
+  border-radius: var(--r);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  pointer-events: none;
+  animation: menu-in var(--mid) var(--ease);
 }
 
 .trace-title {
-  color: #94a3b8;
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  margin-bottom: 6px;
-  font-weight: 600;
+  margin-bottom: 4px;
+  color: var(--text-3);
+  font-family: var(--font-sans);
+  font-size: 14px;
 }
 
 .trace-path {
   display: flex;
-  align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
-  line-height: 1.4;
+  align-items: center;
+  gap: 4px;
+  line-height: 20px;
 }
 
 .trace-segment {
-  color: #cbd5e1;
-  background: rgba(255,255,255,0.05);
-  padding: 2px 6px;
-  border-radius: 4px;
-  border: 1px solid rgba(255,255,255,0.05);
+  color: var(--text-2);
 }
 
 .trace-arrow {
-  color: #64748b;
-  font-size: 10px;
+  color: var(--text-3);
 }
 
 .trace-current {
-  color: #60a5fa;
-  font-weight: 600;
-  border-color: rgba(96, 165, 250, 0.3);
-  background: rgba(96, 165, 250, 0.1);
+  color: var(--accent-text);
 }
 
-@keyframes fadeInTooltip {
-  from { opacity: 0; transform: translateY(4px); scale: 0.98; }
-  to { opacity: 1; transform: translateY(0); scale: 1; }
-}
-
-/* Features Modal */
+/* --- Features modal --- */
 .features-backdrop {
   position: absolute;
   inset: 0;
-  background: rgba(0,0,0,0.7);
   z-index: 2900;
-  backdrop-filter: blur(4px);
-  animation: fadeIn 0.2s;
+  background: rgba(0, 0, 0, 0.6);
+  animation: fade-in var(--mid) var(--ease);
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
 }
 
 .features-modal {
   position: absolute;
   top: 50%;
   left: 50%;
-  transform: translate(-50%, -50%);
-  background: #1e1e1e;
-  padding: 32px;
-  border-radius: 20px;
-  border: 1px solid rgba(255,255,255,0.1);
-  width: 450px;
-  max-width: 90vw;
   z-index: 3000;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
-  animation: scaleUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  width: 440px;
+  max-width: 90vw;
+  padding: 24px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-panel);
+  box-shadow: var(--float);
+  transform: translate(-50%, -50%);
+  animation: modal-in var(--slow) var(--ease);
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + 8px));
+  }
 }
 
 .features-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 24px;
+  margin-bottom: 20px;
 }
 
 .features-header h2 {
-  font-size: 20px;
-  font-weight: 600;
-  color: white;
   margin: 0;
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 500;
 }
 
 .close-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
   background: none;
   border: none;
-  color: #64748b;
+  border-radius: var(--r);
+  color: var(--text-3);
   cursor: pointer;
-  padding: 4px;
-  border-radius: 4px;
-  transition: all 0.2s;
+  transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease);
 }
 
 .close-btn:hover {
-  background: rgba(255,255,255,0.1);
-  color: white;
+  background: var(--raised);
+  color: var(--text);
 }
 
 .feature-list {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
 }
 
 .feature-item {
   display: flex;
-  gap: 16px;
   align-items: flex-start;
+  gap: 12px;
 }
 
-.feature-icon-wrapper {
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(37, 99, 235, 0.1));
-  color: #60a5fa;
-  padding: 10px;
-  border-radius: 12px;
-  min-width: 40px;
-  height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid rgba(59, 130, 246, 0.2);
+.feature-icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--text-3);
 }
 
 .feature-content h4 {
-  margin: 0 0 4px 0;
-  color: #f1f5f9;
-  font-size: 15px;
-  font-weight: 600;
   display: flex;
   align-items: center;
   gap: 8px;
+  margin: 0 0 4px;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 500;
 }
 
 .feature-new-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
-  background: linear-gradient(135deg, #10b981, #059669);
-  color: #fff;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.5px;
-  border-radius: 999px;
-  box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5);
-  animation: feature-new-pulse 2s ease-out infinite;
-}
-
-@keyframes feature-new-pulse {
-  0% {
-    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5);
-  }
-  70% {
-    box-shadow: 0 0 0 6px rgba(16, 185, 129, 0);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
-  }
+  color: var(--accent-text);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 400;
 }
 
 .feature-content p {
   margin: 0;
-  color: #94a3b8;
-  font-size: 13px;
-  line-height: 1.5;
+  color: var(--text-2);
+  font-size: 15px;
+  line-height: 20px;
 }
 
-@keyframes scaleUp {
-  from { opacity: 0; transform: translate(-50%, -48%) scale(0.95); }
-  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+/* ---------- Motion ---------- */
+
+/* Nodes ease in whenever they appear: on load, on expand, and when scrolled into view.
+   `translate`/`scale` are used because React Flow positions nodes with `transform`. */
+@keyframes jt-node-in {
+  from { opacity: 0; translate: -10px 0; scale: 0.97; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
 }
 
-/* Feature Button Pulse Animation */
-@keyframes pulse-glow {
-  0% {
-    box-shadow: 0 0 0 0 rgba(96, 165, 250, 0.7);
-    border-color: #60a5fa;
-  }
-  70% {
-    box-shadow: 0 0 0 12px rgba(96, 165, 250, 0);
-    border-color: #60a5fa;
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(96, 165, 250, 0);
-    border-color: #555;
-  }
+@keyframes jt-node-out {
+  to { opacity: 0; translate: -10px 0; scale: 0.97; }
 }
 
-.feature-btn-glow {
-  animation: pulse-glow 2s infinite;
-  z-index: 20 !important; /* Ensure it stays on top */
+@keyframes jt-edge-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Dashes moving from parent to child */
+@keyframes jt-flow {
+  to { stroke-dashoffset: -20; }
+}
+
+.json-flow-renderer .react-flow__node {
+  animation: jt-node-in 280ms var(--ease) backwards; /* not `both`: a held end state would block the hover dimming */
+  transition: opacity var(--mid) var(--ease);
+}
+
+.json-flow-renderer .react-flow__edge {
+  transition: opacity var(--mid) var(--ease);
+}
+
+.json-flow-renderer .react-flow__edge-path {
+  animation: jt-edge-in 320ms var(--ease) backwards;
+}
+
+.graph-flow .json-flow-renderer .react-flow__edge-path {
+  stroke-dasharray: 6 4;
+  animation: jt-edge-in 320ms var(--ease) backwards, jt-flow 1.2s linear infinite;
+}
+
+/* Right after a load, each level waits for the one before it */
+.graph-intro .json-flow-renderer .react-flow__node {
+  animation-delay: calc(min(var(--d, 0), 12) * 70ms);
+}
+
+.graph-intro .json-flow-renderer .react-flow__edge-path {
+  animation-delay: calc(min(var(--d, 0), 12) * 70ms), 0ms;
+}
+
+/* Collapsing: the subtree fades out, then is hidden */
+.json-flow-renderer .react-flow__node.is-leaving {
+  animation: jt-node-out 170ms var(--ease) forwards;
+  pointer-events: none;
+}
+
+.json-flow-renderer .react-flow__edge.is-leaving {
+  opacity: 0;
+}
+
+/* Hovering a node: its path to Root stays bright, the rest dims (path rule is generated in JS) */
+.graph-tracing .json-flow-renderer .react-flow__node {
+  opacity: 0.3;
+}
+
+.graph-tracing .json-flow-renderer .react-flow__edge {
+  opacity: 0.15;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .json-flow-renderer .react-flow__node,
+  .json-flow-renderer .react-flow__edge-path,
+  .graph-flow .json-flow-renderer .react-flow__edge-path,
+  .json-flow-renderer .react-flow__node.is-leaving {
+    animation: none;
+    transition: none;
+  }
+
+  .graph-flow .json-flow-renderer .react-flow__edge-path {
+    stroke-dasharray: none;
+  }
 }

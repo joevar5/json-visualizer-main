@@ -10,6 +10,7 @@ import {
   CopyPathButton,
 } from './treeShared';
 import './TreeView.css';
+import Icon from '../components/Icon';
 
 // [Tree] Pre-order DFS to find every path (object/array) that contains a match,
 // so ancestors of a matching node can be force-expanded during search.
@@ -285,17 +286,16 @@ const TreeView = ({ data }) => {
           <button
             className={`tv-icon-btn ${sortKeys ? 'active' : ''}`}
             title="Sort keys alphabetically"
+            aria-pressed={sortKeys}
             onClick={() => setSortKeys((s) => !s)}
           >
-            <span className="tv-icon-glyph">⇅</span>
-            <span className="tv-icon-label">Sort</span>
+            <Icon name="sort" size={14} />
+            <span className="tv-icon-label">Sort keys</span>
           </button>
           <button className="tv-icon-btn" title="Expand all nodes" onClick={handleExpandAll}>
-            <span className="tv-icon-glyph">⊞</span>
             <span className="tv-icon-label">Expand all</span>
           </button>
           <button className="tv-icon-btn" title="Collapse all nodes" onClick={handleCollapseAll}>
-            <span className="tv-icon-glyph">⊟</span>
             <span className="tv-icon-label">Collapse all</span>
           </button>
         </div>
@@ -303,7 +303,8 @@ const TreeView = ({ data }) => {
         <div className="tv-toolbar-search">
           <input
             type="text"
-            placeholder="Search keys or values..."
+            placeholder="Search keys and values"
+            aria-label="Search keys and values"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             className="tv-search-input"
@@ -318,10 +319,9 @@ const TreeView = ({ data }) => {
         {breadcrumb.map((segment, i) => (
           <React.Fragment key={i}>
             <span className="tv-breadcrumb-segment">{segment}</span>
-            {i < breadcrumb.length - 1 && <span className="tv-breadcrumb-sep">▸</span>}
+            {i < breadcrumb.length - 1 && <Icon name="chevron-right" size={12} className="tv-breadcrumb-sep" />}
           </React.Fragment>
         ))}
-        <span className="tv-breadcrumb-sep">▸</span>
       </div>
 
       <div className="tv-body" onMouseLeave={() => setHoverPath('root')}>

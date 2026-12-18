@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import './LogicShowcase.css';
+import Icon from '../Icon';
 
 const LogicShowcase = ({ isOpen, onClose }) => {
     const [activeStep, setActiveStep] = useState(0);
@@ -51,7 +52,7 @@ const children = hierarchy[clickedNodeId];`,
         {
             title: "BFS: Visibility Engine",
             tag: "Graph Traversal",
-            desc: "When you collapse a node, we use Breadth-First Search (BFS) to find ALL descendants level-by-level.",
+            desc: "When you collapse a node, we use Breadth-First Search (BFS) to find every descendant, level by level.",
             why: "BFS naturally explores layer-by-layer. This is perfect for collapsing 'subtrees' because it ensures we catch every connected child before moving deeper.",
             links: [
                 { label: "LC 102: Level Order Traversal", url: "https://leetcode.com/problems/binary-tree-level-order-traversal/" }
@@ -65,15 +66,15 @@ while (queue.length > 0) {
 }`,
             diagram: [
                 { id: 'Q', label: 'Queue', active: true },
-                { id: '1', label: 'LVL 1', active: false },
-                { id: '2', label: 'LVL 2', active: false }
+                { id: '1', label: 'Level 1', active: false },
+                { id: '2', label: 'Level 2', active: false }
             ]
         },
         {
             title: "Topological Sort: Layout",
             tag: "Visual Algorithm",
             desc: "To position nodes without overlap, we use a DAG (Directed Acyclic Graph) layout algorithm.",
-            why: "Why Topo Sort? In a data tree, dependencies flow one way (Parent -> Child). Topological sorting linearly orders these dependencies, allowing us to calculate the perfect X/Y rank for each node so arrows never point backwards.",
+            why: "Why Topo Sort? In a data tree, dependencies flow one way (Parent -> Child). Topological sorting linearly orders these dependencies, allowing us to calculate an X/Y rank for each node so arrows never point backwards.",
             links: [
                 { label: "LC 210: Course Schedule II", url: "https://leetcode.com/problems/course-schedule-ii/" }
             ],
@@ -111,16 +112,14 @@ if (!isVisible) return null; // Skip rendering
 
     return (
         <div className="logic-modal-overlay" onClick={onClose}>
-            <div className="logic-modal" onClick={e => e.stopPropagation()}>
+            <div className="logic-modal" role="dialog" aria-labelledby="logic-title" onClick={e => e.stopPropagation()}>
                 {/* Header */}
                 <div className="logic-header">
                     <div className="logic-title">
-                        <h2>Graph Logic Engine</h2>
+                        <h2 id="logic-title">How the graph works</h2>
                     </div>
-                    <button className="logic-close-btn" onClick={onClose}>
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                            <path d="M18 6L6 18M6 6l12 12" />
-                        </svg>
+                    <button className="logic-close-btn" onClick={onClose} aria-label="Close">
+                        <Icon name="x" />
                     </button>
                 </div>
 
@@ -128,34 +127,35 @@ if (!isVisible) return null; // Skip rendering
                     {/* Sidebar Nav */}
                     <div className="logic-nav">
                         {steps.map((step, idx) => (
-                            <div
+                            <button
                                 key={idx}
                                 className={`nav-item ${activeStep === idx ? 'active' : ''}`}
+                                aria-current={activeStep === idx ? 'step' : undefined}
                                 onClick={() => setActiveStep(idx)}
                             >
                                 <span className="nav-number">{idx + 1}</span>
                                 {step.tag}
-                            </div>
+                            </button>
                         ))}
                     </div>
 
                     {/* Visual Content */}
                     <div className="logic-visual-pane">
-                        <div className="step-content">
+                        <div className="step-content" key={activeStep}>
                             <span className="step-tag">{steps[activeStep].tag}</span>
                             <h1 className="step-title">{steps[activeStep].title}</h1>
                             <p className="step-description">{steps[activeStep].desc}</p>
 
                             {steps[activeStep].why && (
                                 <div className="step-why">
-                                    <h4>Design Rationale</h4>
+                                    <h4>Why</h4>
                                     <p>{steps[activeStep].why}</p>
                                 </div>
                             )}
 
                             {steps[activeStep].links && (
                                 <div className="step-links">
-                                    <h4>Relevant Algorithms</h4>
+                                    <h4>Related problems</h4>
                                     <div className="links-container">
                                         {steps[activeStep].links.map((link, i) => (
                                             <a key={i} href={link.url} target="_blank" rel="noopener noreferrer" className="leetcode-link">

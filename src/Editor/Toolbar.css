@@ -1,15 +1,10 @@
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
-
 .toolbar {
     display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 8px 16px;
-    background: #252525;
-    border-bottom: 1px solid #444;
+    flex-direction: column;
     gap: 12px;
-    flex-wrap: wrap;
-    font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    padding: 12px 16px;
+    background: var(--bg-deep);
+    border-bottom: 1px solid var(--line);
 }
 
 .toolbar-section {
@@ -17,127 +12,141 @@
     align-items: center;
     gap: 12px;
     flex-wrap: wrap;
-}
-
-.toolbar-section:first-child {
-    flex: 1;
-    min-width: 250px;
+    min-width: 0;
 }
 
 .toolbar-actions {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
-    gap: 8px;
-    flex: 1 1 100%;
+    grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+    gap: 4px;
 }
 
 .toolbar-group {
     display: contents;
 }
 
+/* Status: a dot and plain text, not a colored pill */
 .validation-badge {
-    padding: 6px 14px;
-    border-radius: 6px;
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
-    transition: all 0.3s ease;
-    font-family: 'IBM Plex Sans', sans-serif;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text);
 }
 
-.validation-badge.valid {
-    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-    color: white;
-    box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
+.validation-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
 }
 
-.validation-badge.invalid {
-    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-    color: white;
-    box-shadow: 0 2px 8px rgba(239, 68, 68, 0.3);
+.validation-badge.valid .validation-dot {
+    background: var(--pos);
+}
+
+.validation-badge.invalid .validation-dot {
+    background: var(--neg);
 }
 
 .validation-message {
-    font-size: 12px;
-    color: #fca5a5;
-    max-width: 600px;
-    padding: 8px 12px;
-    background: rgba(239, 68, 68, 0.1);
-    border: 1px solid rgba(239, 68, 68, 0.3);
-    border-radius: 4px;
-    font-family: 'IBM Plex Sans', sans-serif;
+    flex: 1 1 100%;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    line-height: 16px;
+    color: var(--text-2);
     white-space: normal;
-    word-wrap: break-word;
-    line-height: 1.4;
-    cursor: help;
-    transition: all 0.2s ease;
+    overflow-wrap: anywhere;
 }
 
-.validation-message:hover {
-    background: rgba(239, 68, 68, 0.15);
-    border-color: rgba(239, 68, 68, 0.5);
-    color: #fecaca;
+.validation-badge.invalid + .validation-message {
+    padding: 8px 12px;
+    color: var(--text);
+    background: rgba(229, 72, 77, 0.08);
+    border: 1px solid rgba(229, 72, 77, 0.24);
+    border-radius: var(--r);
 }
 
+/* Shared quiet button, also used by the compare view */
 .toolbar-btn {
     display: flex;
     align-items: center;
     justify-content: center;
+    gap: 8px;
     width: 100%;
-    padding: 6px 12px;
-    background: #2d2d2d;
-    color: #e0e0e0;
-    border: 1px solid #444;
-    border-radius: 6px;
-    font-size: 12.5px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: all 0.15s ease;
+    height: 32px;
+    padding: 0 12px;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    font-size: 15px;
+    font-weight: 400;
     white-space: nowrap;
-    font-family: 'IBM Plex Sans', sans-serif;
-    letter-spacing: 0.2px;
+    cursor: pointer;
+    transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), transform var(--fast) var(--ease);
 }
 
 .toolbar-btn:hover {
-    background: #3d3d3d;
-    border-color: #555;
-    transform: translateY(-1px);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+    background: var(--raised);
+    border-color: var(--line-strong);
 }
 
 .toolbar-btn:active {
-    transform: translateY(0);
+    transform: scale(0.98);
 }
 
+.toolbar-btn-count {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    color: var(--text-3);
+    font-variant-numeric: tabular-nums;
+}
+
+/* --- Recent documents --- */
 .recent-dropdown {
     max-height: 400px;
     display: flex;
     flex-direction: column;
-    background: #2d2d2d;
-    border: 1px solid #444;
-    border-radius: 8px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-card);
+    box-shadow: var(--float);
     z-index: 1000;
     overflow: hidden;
+    animation: menu-in var(--mid) var(--ease);
+}
+
+@keyframes menu-in {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
 }
 
 .recent-empty {
     padding: 16px;
-    color: #888;
-    font-size: 12px;
+    color: var(--text-3);
+    font-size: 15px;
     text-align: center;
 }
 
 .recent-list {
     overflow-y: auto;
     max-height: 340px;
+    padding: 4px;
 }
 
 .recent-item {
     display: flex;
     align-items: stretch;
-    border-bottom: 1px solid #3a3a3a;
+    border-radius: var(--r);
+    transition: background-color var(--fast) var(--ease);
+}
+
+.recent-item:hover {
+    background: var(--raised);
 }
 
 .recent-item-main {
@@ -146,60 +155,118 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 2px;
-    padding: 10px 12px;
+    gap: 4px;
+    padding: 8px 12px;
     background: transparent;
     border: none;
     text-align: left;
     cursor: pointer;
 }
 
-.recent-item-main:hover {
-    background: #3a3a3a;
-}
-
 .recent-item-preview {
-    color: #e0e0e0;
-    font-size: 12px;
-    font-family: 'Consolas', 'Monaco', monospace;
+    max-width: 100%;
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 14px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    max-width: 100%;
 }
 
 .recent-item-meta {
-    color: #888;
-    font-size: 10px;
+    color: var(--text-3);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
 }
 
 .recent-item-remove {
+    display: flex;
+    align-items: center;
+    justify-content: center;
     width: 32px;
     flex-shrink: 0;
     background: transparent;
     border: none;
-    color: #888;
+    border-radius: var(--r);
+    color: var(--text-3);
     cursor: pointer;
-    font-size: 12px;
+    transition: color var(--fast) var(--ease);
 }
 
 .recent-item-remove:hover {
-    color: #ef4444;
-    background: rgba(239, 68, 68, 0.1);
+    color: var(--neg);
 }
 
 .recent-clear-all {
-    padding: 8px 12px;
-    background: #262626;
+    height: 36px;
+    padding: 0 16px;
+    background: transparent;
     border: none;
-    border-top: 1px solid #3a3a3a;
-    color: #a1a1aa;
-    font-size: 11px;
+    border-top: 1px solid var(--line);
+    color: var(--text-2);
+    font-size: 15px;
+    text-align: left;
     cursor: pointer;
+    transition: color var(--fast) var(--ease);
 }
 
 .recent-clear-all:hover {
-    color: #ef4444;
-    background: #2d2d2d;
+    color: var(--neg);
 }
 
+/* --- Fix JSON --- */
+.toolbar-btn.toolbar-btn-attention {
+    color: var(--accent-ink);
+    background: var(--accent);
+    border-color: var(--accent);
+}
+
+.toolbar-btn.toolbar-btn-attention:hover {
+    filter: brightness(1.08);
+}
+
+.fix-report {
+    flex: 1 1 100%;
+    padding: 8px 12px;
+    font-size: 14px;
+    color: var(--text);
+    background: color-mix(in srgb, var(--pos) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--pos) 30%, transparent);
+    border-radius: var(--r);
+}
+
+.fix-report.fix-report-error {
+    background: rgba(229, 72, 77, 0.08);
+    border-color: rgba(229, 72, 77, 0.24);
+}
+
+.fix-report-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-weight: 500;
+}
+
+.fix-report-close {
+    padding: 0 4px;
+    background: none;
+    border: none;
+    color: var(--text-2);
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.fix-report-close:hover {
+    color: var(--text);
+}
+
+.fix-report-list {
+    margin: 6px 0 0;
+    padding-left: 18px;
+    color: var(--text-2);
+    font-size: 13px;
+    line-height: 1.5;
+}

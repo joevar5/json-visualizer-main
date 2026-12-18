@@ -3,7 +3,12 @@ import './Home.css';
 import MonoEditor from '../Editor/MonoEditor';
 import JsonGraph from '../Visualizer/JsonGraph';
 import TreeView from '../Visualizer/TreeView';
+import Icon from '../components/Icon';
+import { useTheme, toggleTheme } from '../utils/theme';
 import LogicShowcase from '../components/LogicShowcase/LogicShowcase';
+import CompareView from '../Compare/CompareView';
+import FieldsView from '../Visualizer/FieldsView';
+import { decodeShare, unpackCompare } from '../utils/shareLink';
 import {
   loadCurrentDocument,
   saveCurrentDocument,
@@ -47,10 +52,50 @@ const DEFAULT_JSON = `{
 const Home = () => {
   const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
   const [showLogic, setShowLogic] = useState(false);
-  const [viewMode, setViewMode] = useState('graph'); // 'graph' | 'tree'
+  const [viewMode, setViewMode] = useState('graph'); // 'graph' | 'tree' | 'fields'
+  // Compare is its own section at #compare, so Back, refresh and bookmarks work.
+  const [comparing, setComparing] = useState(() => window.location.hash === '#compare');
+  const [sharedCompare, setSharedCompare] = useState(null);
+  const urlWithoutHash = window.location.pathname + window.location.search;
+
+  useEffect(() => {
+    const onPop = () => setComparing(window.location.hash === '#compare');
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  const openCompare = () => {
+    window.history.pushState(null, '', `${urlWithoutHash}#compare`);
+    setComparing(true);
+  };
+
+  const closeCompare = () => {
+    window.history.pushState(null, '', urlWithoutHash);
+    setComparing(false);
+    setSharedCompare(null);
+  };
+
+  // A shared compare link (#s=<short id>, #c=..., or #compare=... from older links) opens straight into Compare. Its JSON is shown
+  // on its own and never replaces the user's saved document.
+  useEffect(() => {
+    const match = window.location.hash.match(/^#(c|compare|s)=(.+)$/);
+    if (!match) return;
+    window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#compare`);
+    const packed = match[1] === 's'
+      ? fetch(`/api/share?id=${encodeURIComponent(match[2])}`).then((r) => (r.ok ? r.text() : Promise.reject()))
+      : Promise.resolve(match[2]);
+    packed
+      .then(decodeShare)
+      .then((shared) => {
+        setSharedCompare(unpackCompare(shared));
+        setComparing(true);
+      })
+      .catch(() => alert('This compare link is broken or was cut off. Ask for the link again'));
+  }, []);
   const [jsonCode, setJsonCode] = useState(() => loadCurrentDocument() || DEFAULT_JSON);
   const [recentDocuments, setRecentDocuments] = useState(() => loadRecentDocuments());
   const jsonGraphRef = useRef(null);
+  const theme = useTheme();
 
   // Auto-save the working document so a refresh never loses your work.
   useEffect(() => {
@@ -96,7 +141,7 @@ const Home = () => {
   const handleExportImage = async () => {
     try {
       if (!jsonGraphRef.current) {
-        alert('Graph not ready for export');
+        alert('The graph is still loading. Try again in a moment');
         return;
       }
 
@@ -130,9 +175,22 @@ const Home = () => {
       }, 100);
     } catch (error) {
       console.error('Export failed:', error);
-      alert('Failed to export image. Please try again.');
+      alert('Could not export the image. Try again, or collapse part of the graph first');
     }
   };
+
+  if (comparing) {
+    return (
+      <div className="home-container">
+        <CompareView
+          currentDocument={jsonCode}
+          initial={sharedCompare}
+          recentDocuments={recentDocuments}
+          onClose={closeCompare}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className={`home-container ${isMobile ? 'mobile' : 'desktop'}`}>
@@ -148,22 +206,46 @@ const Home = () => {
           onLoadRecent={handleLoadRecent}
           onRemoveRecent={handleRemoveRecent}
           onClearRecent={handleClearRecent}
+          onCompare={openCompare}
         />
       </div>
 
       <div className="pane graph-pane">
         <div className="view-mode-switcher">
+          <div className="view-mode-segment" role="tablist" aria-label="View">
+            <button
+              role="tab"
+              aria-selected={viewMode === 'graph'}
+              className={`view-mode-btn ${viewMode === 'graph' ? 'active' : ''}`}
+              onClick={() => setViewMode('graph')}
+            >
+              Graph
+            </button>
+            <button
+              role="tab"
+              aria-selected={viewMode === 'tree'}
+              className={`view-mode-btn ${viewMode === 'tree' ? 'active' : ''}`}
+              onClick={() => setViewMode('tree')}
+            >
+              Tree
+            </button>
+            <button
+              role="tab"
+              aria-selected={viewMode === 'fields'}
+              className={`view-mode-btn ${viewMode === 'fields' ? 'active' : ''}`}
+              onClick={() => setViewMode('fields')}
+              title="Find fields that are missing, null or a different type in some records"
+            >
+              Field check
+            </button>
+          </div>
           <button
-            className={`view-mode-btn ${viewMode === 'graph' ? 'active' : ''}`}
-            onClick={() => setViewMode('graph')}
+            className="theme-toggle"
+            onClick={toggleTheme}
+            title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
           >
-            Graph View
-          </button>
-          <button
-            className={`view-mode-btn ${viewMode === 'tree' ? 'active' : ''}`}
-            onClick={() => setViewMode('tree')}
-          >
-            Tree View
+            <Icon key={theme} name={theme === 'dark' ? 'sun' : 'moon'} />
           </button>
         </div>
 
@@ -174,8 +256,10 @@ const Home = () => {
               data={jsonCode}
               onShowLogic={() => setShowLogic(true)}
             />
-          ) : (
+          ) : viewMode === 'tree' ? (
             <TreeView data={jsonCode} />
+          ) : (
+            <FieldsView data={jsonCode} />
           )}
         </div>
 

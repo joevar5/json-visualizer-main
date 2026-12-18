@@ -2,6 +2,7 @@ import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import './Toolbar.css';
 import { formatRelativeTime } from '../utils/jsonPersistence';
+import Icon from '../components/Icon';
 
 const DROPDOWN_WIDTH = 320;
 const VIEWPORT_MARGIN = 12;
@@ -31,7 +32,7 @@ const RecentDropdown = ({ anchorRect, recentDocuments, onLoad, onRemove, onClear
             style={{ position: 'fixed', top, left, width }}
         >
             {recentDocuments.length === 0 ? (
-                <div className="recent-empty">No recent documents yet.</div>
+                <div className="recent-empty">No recent documents</div>
             ) : (
                 <>
                     <div className="recent-list">
@@ -51,8 +52,9 @@ const RecentDropdown = ({ anchorRect, recentDocuments, onLoad, onRemove, onClear
                                     className="recent-item-remove"
                                     onClick={() => onRemove(entry.id)}
                                     title="Remove from history"
+                                    aria-label="Remove from history"
                                 >
-                                    ✕
+                                    <Icon name="x" size={14} />
                                 </button>
                             </div>
                         ))}
@@ -71,6 +73,9 @@ const Toolbar = ({
     jsonCode,
     setJsonCode,
     onFormat,
+    onFix,
+    fixReport,
+    onDismissFix,
     onMinify,
     onCopy,
     onDownload,
@@ -83,6 +88,7 @@ const Toolbar = ({
     onLoadRecent,
     onRemoveRecent,
     onClearRecent,
+    onCompare,
 }) => {
     const fileInputRef = useRef(null);
     const recentBtnRef = useRef(null);
@@ -118,16 +124,43 @@ const Toolbar = ({
     return (
         <div className="toolbar">
             <div className="toolbar-section">
-                <div className={`validation-badge ${isValid ? 'valid' : 'invalid'}`}>
-                    {isValid ? '✓ VALID JSON' : '✗ INVALID JSON'}
+                <div className={`validation-badge ${isValid ? 'valid' : 'invalid'}`} role="status">
+                    <span className="validation-dot" />
+                    {isValid ? 'Valid JSON' : 'Invalid JSON'}
                 </div>
-                {validationMessage && (
+                {validationMessage && !fixReport && (
                     <div className="validation-message">{validationMessage}</div>
+                )}
+                {fixReport && (
+                    <div className={`fix-report ${fixReport.error ? 'fix-report-error' : ''}`} role="status">
+                        <div className="fix-report-head">
+                            <span>
+                                {fixReport.error
+                                    ? fixReport.error
+                                    : fixReport.fixes.length
+                                        ? `Fixed ${fixReport.fixes.length} kind${fixReport.fixes.length === 1 ? '' : 's'} of problem`
+                                        : 'Nothing to fix: the JSON was already valid'}
+                            </span>
+                            <button className="fix-report-close" onClick={onDismissFix} aria-label="Dismiss">×</button>
+                        </div>
+                        {fixReport.fixes?.length > 0 && (
+                            <ul className="fix-report-list">
+                                {fixReport.fixes.map((f) => <li key={f}>{f}</li>)}
+                            </ul>
+                        )}
+                    </div>
                 )}
             </div>
 
             <div className="toolbar-section toolbar-actions">
                 <div className="toolbar-group">
+                    <button
+                        className={`toolbar-btn ${isValid ? '' : 'toolbar-btn-attention'}`}
+                        onClick={onFix}
+                        title="Repair broken JSON: quotes, commas, brackets, comments, missing values (filled with null)"
+                    >
+                        Fix JSON
+                    </button>
                     <button className="toolbar-btn" onClick={onFormat} title="Format JSON">
                         Format
                     </button>
@@ -137,13 +170,13 @@ const Toolbar = ({
                 </div>
 
                 <div className="toolbar-group">
-                    <button className="toolbar-btn" onClick={onCopy} title="Copy to Clipboard">
+                    <button className="toolbar-btn" onClick={onCopy} title="Copy to clipboard">
                         Copy
                     </button>
                     <button className="toolbar-btn" onClick={onDownload} title="Download JSON">
                         Download
                     </button>
-                    <button className="toolbar-btn" onClick={triggerFileInput} title="Upload JSON File">
+                    <button className="toolbar-btn" onClick={triggerFileInput} title="Upload a JSON file">
                         Upload
                     </button>
                     <input
@@ -156,11 +189,15 @@ const Toolbar = ({
                 </div>
 
                 <div className="toolbar-group">
-                    <button className="toolbar-btn" onClick={onRefresh} title="Refresh Visualization">
+                    <button className="toolbar-btn" onClick={onRefresh} title="Redraw the graph">
                         Refresh
                     </button>
 
-                    <button className="toolbar-btn" onClick={onExportImage} title="Export as Image">
+                    <button className="toolbar-btn" onClick={onCompare} title="Compare this JSON with another, side by side">
+                        Compare
+                    </button>
+
+                    <button className="toolbar-btn" onClick={onExportImage} title="Export the graph as a PNG">
                         Export PNG
                     </button>
 
@@ -170,7 +207,10 @@ const Toolbar = ({
                         onClick={toggleRecent}
                         title="Recent documents"
                     >
-                        Recent {recentDocuments.length > 0 ? `(${recentDocuments.length})` : ''}
+                        Recent
+                        {recentDocuments.length > 0 && (
+                            <span className="toolbar-btn-count">{recentDocuments.length}</span>
+                        )}
                     </button>
                 </div>
 

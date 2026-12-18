@@ -93,7 +93,7 @@ const ArrayTable = ({ data, basePath, query, onHoverPath }) => {
   }, []);
 
   if (columns.length === 0) {
-    return <div className="at-empty">No tabular columns to display.</div>;
+    return <div className="at-empty">No columns to show</div>;
   }
 
   return (
@@ -107,7 +107,7 @@ const ArrayTable = ({ data, basePath, query, onHoverPath }) => {
                 <th key={col} onClick={() => handleSort(col)} className="at-sortable">
                   {col}
                   {sortColumn === col && (
-                    <span className="at-sort-arrow">{sortDirection === 'asc' ? ' ▲' : ' ▼'}</span>
+                    <span className="at-sort-arrow">{sortDirection === 'asc' ? ' ↑' : ' ↓'}</span>
                   )}
                 </th>
               ))}

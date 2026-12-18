@@ -4,6 +4,28 @@ import { toPng } from 'html-to-image';
 import dagre from 'dagre';
 import '@xyflow/react/dist/style.css';
 import './JsonGraph.css';
+import Icon from '../components/Icon';
+
+// Node class from its JSON type, so the canvas is tinted by type (see .t-* in JsonGraph.css).
+const nodeClass = (data, match = false) => [
+  data.kind === 'warning' ? 'node-warning' : data.isObject ? 'node-object' : 'node-primitive',
+  data.kind && `t-${data.kind}`,
+  match && 'node-search-match',
+].filter(Boolean).join(' ');
+
+const kindOf = (value) => {
+  if (value === null) return 'null';
+  if (Array.isArray(value)) return 'array';
+  return typeof value; // object | string | number | boolean
+};
+
+const EDGE_STYLE = { stroke: 'var(--edge)', strokeWidth: 1.5 };
+
+// Animation limits: flowing lines on every edge cost frames on big graphs, and the
+// level-by-level entrance only reads well for the first few levels.
+const FLOW_EDGE_LIMIT = 400;
+const INTRO_MS = 1400;
+const COLLAPSE_OUT_MS = 170;
 
 const nodeWidth = 220;
 const nodeHeight = 60;
@@ -63,6 +85,9 @@ const JsonGraphInner = forwardRef(({ data, onShowLogic }, ref) => {
   const [currentMatchIndex, setCurrentMatchIndex] = React.useState(0);
   const [contextMenu, setContextMenu] = React.useState(null); // [DSA] Context Menu State
   const [hoverInfo, setHoverInfo] = React.useState(null); // [DSA] Hover Trace Tooltip State
+  const [traceIds, setTraceIds] = React.useState(null); // { nodes, edges } on the hovered node's path to Root
+  const [intro, setIntro] = React.useState(false); // nodes fade in level by level after a load
+  const collapseToken = React.useRef(0);
   const [showFeatures, setShowFeatures] = React.useState(false); // Features Modal State
   const [hasSeenFeatures, setHasSeenFeatures] = React.useState(() => {
     try {
@@ -145,7 +170,7 @@ const JsonGraphInner = forwardRef(({ data, onShowLogic }, ref) => {
       const transformY = -nodesBounds.y + padding;
 
       return toPng(viewportElement, {
-        backgroundColor: '#1e1e1e',
+        backgroundColor: getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(),
         width: graphWidth * scale,
         height: graphHeight * scale,
         pixelRatio: pixelRatio,
@@ -167,7 +192,7 @@ const JsonGraphInner = forwardRef(({ data, onShowLogic }, ref) => {
       setNodes(currentNodes =>
         currentNodes.map(n => ({
           ...n,
-          className: n.data.isObject ? 'node-object' : 'node-primitive',
+          className: nodeClass(n.data),
           style: { ...n.style, outline: 'none' }
         }))
       );
@@ -225,13 +250,16 @@ const JsonGraphInner = forwardRef(({ data, onShowLogic }, ref) => {
           data: {
             label,
             isObject,
+            kind: kindOf(value),
             hasChildren: isObject && value !== null,
             collapsedHidden: false, // Track logical visibility
             parentId // [DSA] Keep track of parent for virtualization path finding
           },
           position: { x: 0, y: 0 },
           type: 'default',
-          className: isObject ? 'node-object' : 'node-primitive'
+          className: nodeClass({ isObject, kind: kindOf(value) }),
+          style: { '--d': depth } // entrance delay level
+
         });
 
         // [DSA] Build Adjacency List
@@ -253,8 +281,7 @@ const JsonGraphInner = forwardRef(({ data, onShowLogic }, ref) => {
             source: parentId,
             target: currentId,
             type: 'smoothstep',
-            animated: true,
-            style: { stroke: '#a1a1aa', strokeWidth: 1.5 },
+            style: { ...EDGE_STYLE, '--d': depth },
           });
         }
 
@@ -274,14 +301,15 @@ const JsonGraphInner = forwardRef(({ data, onShowLogic }, ref) => {
               tempNodes.push({
                 id: moreId,
                 data: {
-                  label: `... ${value.length - itemsToShow} more items`,
+                  label: `${(value.length - itemsToShow).toLocaleString()} more items`,
+                  kind: 'more',
                   collapsedHidden: false
                 },
                 position: { x: 0, y: 0 },
                 type: 'default',
-                className: 'node-primitive'
+                className: 'node-primitive t-more'
               });
-              tempEdges.push({ id: `edge-${currentId}-${moreId}`, source: currentId, target: moreId, type: 'smoothstep', animated: true, style: { stroke: '#a1a1aa', strokeWidth: 1.5 } });
+              tempEdges.push({ id: `edge-${currentId}-${moreId}`, source: currentId, target: moreId, type: 'smoothstep', style: EDGE_STYLE });
             }
           } else {
             const entries = Object.entries(value);
@@ -297,14 +325,15 @@ const JsonGraphInner = forwardRef(({ data, onShowLogic }, ref) => {
               tempNodes.push({
                 id: moreId,
                 data: {
-                  label: `... ${entries.length - propsToShow} more properties`,
+                  label: `${(entries.length - propsToShow).toLocaleString()} more properties`,
+                  kind: 'more',
                   collapsedHidden: false
                 },
                 position: { x: 0, y: 0 },
                 type: 'default',
-                className: 'node-primitive'
+                className: 'node-primitive t-more'
               });
-              tempEdges.push({ id: `edge-${currentId}-${moreId}`, source: currentId, target: moreId, type: 'smoothstep', animated: true, style: { stroke: '#a1a1aa', strokeWidth: 1.5 } });
+              tempEdges.push({ id: `edge-${currentId}-${moreId}`, source: currentId, target: moreId, type: 'smoothstep', style: EDGE_STYLE });
             }
           }
         }
@@ -318,7 +347,8 @@ const JsonGraphInner = forwardRef(({ data, onShowLogic }, ref) => {
         tempNodes.unshift({
           id: warningId,
           data: {
-            label: `⚠️ Large JSON: Showing ${tempNodes.length} nodes (Limit: ${MAX_NODES})`,
+            label: `Large JSON: showing the first ${tempNodes.length.toLocaleString()} nodes (limit ${MAX_NODES.toLocaleString()})`,
+            kind: 'warning',
             collapsedHidden: false
           },
           position: { x: 0, y: 0 },
@@ -348,6 +378,7 @@ const JsonGraphInner = forwardRef(({ data, onShowLogic }, ref) => {
 
       setNodes(nodesWithIndicators);
       setEdges(layoutedEdges);
+      setIntro(true);
       setNodeHierarchy(hierarchy); // Store the adjacency list for later use
     } catch (err) {
       console.error(err);
@@ -402,6 +433,18 @@ const JsonGraphInner = forwardRef(({ data, onShowLogic }, ref) => {
       return newSet;
     });
 
+    const isLeaving = (c) => (c || '').replace(/ is-leaving/g, '');
+    const collapsing = !isCurrentlyCollapsed;
+    const token = ++collapseToken.current;
+    if (collapsing) {
+      // Fade the subtree out before hiding it (hidden nodes are unmounted, so no exit animation otherwise).
+      setNodes(currentNodes => currentNodes.map(n => (descendants.includes(n.id) ? { ...n, className: isLeaving(n.className) + ' is-leaving' } : n)));
+      setEdges(currentEdges => currentEdges.map(e => (descendants.includes(e.target) ? { ...e, className: isLeaving(e.className) + ' is-leaving' } : e)));
+    }
+
+    const apply = () => {
+    // A newer click took over: its own update wins.
+    if (token !== collapseToken.current) return;
     // Update nodes: hide/show descendants and update the clicked node's label
     setNodes(currentNodes =>
       currentNodes.map(n => {
@@ -410,7 +453,8 @@ const JsonGraphInner = forwardRef(({ data, onShowLogic }, ref) => {
           const newCollapsedState = !isCurrentlyCollapsed;
           return {
             ...n,
-            hidden: newCollapsedState, // Apply immediately
+            className: isLeaving(n.className),
+            hidden: newCollapsedState,
             data: {
               ...n.data,
               collapsedHidden: newCollapsedState // Track logical state
@@ -443,12 +487,17 @@ const JsonGraphInner = forwardRef(({ data, onShowLogic }, ref) => {
         if (descendants.includes(e.target) || descendants.includes(e.source)) {
           return {
             ...e,
+            className: isLeaving(e.className),
             hidden: !isCurrentlyCollapsed,
           };
         }
         return e;
       })
     );
+    };
+
+    if (collapsing) setTimeout(apply, COLLAPSE_OUT_MS);
+    else apply();
   }, [collapsedNodes, nodeHierarchy, setNodes, setEdges]);
 
   // Search functionality
@@ -462,7 +511,7 @@ const JsonGraphInner = forwardRef(({ data, onShowLogic }, ref) => {
       setNodes(currentNodes =>
         currentNodes.map(n => ({
           ...n,
-          className: n.data.isObject ? 'node-object' : 'node-primitive',
+          className: nodeClass(n.data),
           style: { ...n.style, outline: 'none' }
         }))
       );
@@ -555,11 +604,9 @@ const JsonGraphInner = forwardRef(({ data, onShowLogic }, ref) => {
             ...n.data,
             collapsedHidden: shouldBeHidden
           },
-          className: matches.includes(n.id)
-            ? (n.data.isObject ? 'node-object node-search-match' : 'node-primitive node-search-match')
-            : (n.data.isObject ? 'node-object' : 'node-primitive'),
+          className: nodeClass(n.data, matches.includes(n.id)),
           style: matches.includes(n.id)
-            ? { ...n.style, outline: '3px solid #fbbf24', outlineOffset: '2px' }
+            ? { ...n.style, outline: '1px solid var(--accent)', outlineOffset: '2px' }
             : { ...n.style, outline: 'none' }
         };
       });
@@ -582,9 +629,9 @@ const JsonGraphInner = forwardRef(({ data, onShowLogic }, ref) => {
       currentNodes.map(n => ({
         ...n,
         style: n.id === matchedNodeId
-          ? { ...n.style, outline: '3px solid #f59e0b', outlineOffset: '2px' }
+          ? { ...n.style, outline: '2px solid var(--accent)', outlineOffset: '3px' }
           : matchedNodes.includes(n.id)
-            ? { ...n.style, outline: '3px solid #fbbf24', outlineOffset: '2px' }
+            ? { ...n.style, outline: '1px solid var(--accent)', outlineOffset: '2px' }
             : { ...n.style, outline: 'none' }
       }))
     );
@@ -660,11 +707,20 @@ const JsonGraphInner = forwardRef(({ data, onShowLogic }, ref) => {
     const path = [];
     let curr = node;
     let depth = 0;
+    const traceNodes = [node.id];
+    const traceEdges = [];
 
     // Traverse UP to build path
-    while (curr && curr.data && curr.data.parentId && depth < 10) { // Limit depth for tooltip
+    while (curr && curr.data && curr.data.parentId) {
       const pid = curr.data.parentId;
       const parent = nodes.find(n => n.id === pid);
+      if (!parent) break;
+      traceNodes.push(pid);
+      traceEdges.push(`edge-${pid}-${curr.id}`);
+      if (depth >= 10) { // Limit depth for tooltip; the highlight still goes all the way up
+        curr = parent;
+        continue;
+      }
       if (parent) {
         // Clean label
         let label = parent.data.label.replace(/^[▼▶]\s/, '');
@@ -682,6 +738,7 @@ const JsonGraphInner = forwardRef(({ data, onShowLogic }, ref) => {
 
     const pane = document.querySelector('.json-graph-container').getBoundingClientRect();
 
+    setTraceIds({ nodes: traceNodes, edges: traceEdges });
     setHoverInfo({
       x: event.clientX - pane.left + 20,
       y: event.clientY - pane.top,
@@ -690,7 +747,25 @@ const JsonGraphInner = forwardRef(({ data, onShowLogic }, ref) => {
     });
   }, [nodes, contextMenu]);
 
-  const onNodeMouseLeave = useCallback(() => setHoverInfo(null), []);
+  const onNodeMouseLeave = useCallback(() => {
+    setHoverInfo(null);
+    setTraceIds(null);
+  }, []);
+
+  useEffect(() => {
+    if (!intro) return undefined;
+    const id = setTimeout(() => setIntro(false), INTRO_MS);
+    return () => clearTimeout(id);
+  }, [intro]);
+
+  // Highlight rule for the hovered path, by data-id, so hovering never re-renders the nodes.
+  const traceCss = traceIds
+    ? `.graph-tracing .react-flow__node:is(${traceIds.nodes.map(id => `[data-id="${id}"]`).join(',')}){opacity:1}` +
+      (traceIds.edges.length
+        ? `.graph-tracing .react-flow__edge:is(${traceIds.edges.map(id => `[data-id="${id}"]`).join(',')}){opacity:1}` +
+          `.graph-tracing .react-flow__edge:is(${traceIds.edges.map(id => `[data-id="${id}"]`).join(',')}) .react-flow__edge-path{stroke:var(--accent)!important;stroke-width:2.5px!important}`
+        : '')
+    : '';
 
 
   const handleJumpToNode = useCallback((targetId) => {
@@ -712,7 +787,7 @@ const JsonGraphInner = forwardRef(({ data, onShowLogic }, ref) => {
       setNodes(nds => nds.map(n => ({
         ...n,
         style: n.id === targetId
-          ? { ...n.style, outline: '3px solid #3b82f6', outlineOffset: '4px', transition: 'all 0.3s' }
+          ? { ...n.style, outline: '2px solid var(--accent)', outlineOffset: '3px' }
           : { ...n.style, outline: 'none' }
       })));
 
@@ -829,7 +904,15 @@ const JsonGraphInner = forwardRef(({ data, onShowLogic }, ref) => {
   }, [data, processGraph]);
 
   return (
-    <div className="json-graph-container">
+    <div
+      className={[
+        'json-graph-container',
+        intro && 'graph-intro',
+        edges.length <= FLOW_EDGE_LIMIT && 'graph-flow',
+        traceIds && 'graph-tracing',
+      ].filter(Boolean).join(' ')}
+    >
+      {traceCss && <style>{traceCss}</style>}
       {isProcessing && (
         <div className="graph-processing-overlay">
           <div className="graph-processing-spinner" />
@@ -838,16 +921,14 @@ const JsonGraphInner = forwardRef(({ data, onShowLogic }, ref) => {
       )}
 
       {/* Search Bar - Top Center */}
-      <div className="search-bar" style={{ position: 'absolute', top: 20, left: '50%', transform: 'translateX(-50%)', zIndex: 10 }}>
+      <div className="search-bar">
         <div className="search-input-container">
-          <svg className="search-icon" width="16" height="16" viewBox="0 0 16 16" fill="none">
-            <path d="M7 12C9.76142 12 12 9.76142 12 7C12 4.23858 9.76142 2 7 2C4.23858 2 2 4.23858 2 7C2 9.76142 4.23858 12 7 12Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-            <path d="M14 14L10.5 10.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          <Icon name="search" className="search-icon" />
           <input
             type="text"
             className="search-input"
-            placeholder="Search keys and values..."
+            placeholder="Search keys and values"
+            aria-label="Search keys and values"
             value={searchQuery}
             onChange={(e) => handleSearch(e.target.value)}
             onKeyDown={(e) => {
@@ -868,8 +949,9 @@ const JsonGraphInner = forwardRef(({ data, onShowLogic }, ref) => {
               className="search-clear-btn"
               onClick={() => handleSearch('')}
               title="Clear search"
+              aria-label="Clear search"
             >
-              ✕
+              <Icon name="x" size={14} />
             </button>
           )}
         </div>
@@ -877,23 +959,25 @@ const JsonGraphInner = forwardRef(({ data, onShowLogic }, ref) => {
         {matchedNodes.length > 0 && (
           <div className="search-results">
             <span className="search-count">
-              {currentMatchIndex + 1} of {matchedNodes.length}
+              {currentMatchIndex + 1} / {matchedNodes.length}
             </span>
             <button
               className="search-nav-btn"
               onClick={() => navigateSearch('prev')}
-              title="Previous match"
+              title="Previous match (↑)"
+              aria-label="Previous match"
               disabled={matchedNodes.length === 0}
             >
-              ↑
+              <Icon name="arrow-up" size={14} />
             </button>
             <button
               className="search-nav-btn"
               onClick={() => navigateSearch('next')}
-              title="Next match"
+              title="Next match (↓ or Enter)"
+              aria-label="Next match"
               disabled={matchedNodes.length === 0}
             >
-              ↓
+              <Icon name="arrow-down" size={14} />
             </button>
           </div>
         )}
@@ -916,6 +1000,8 @@ const JsonGraphInner = forwardRef(({ data, onShowLogic }, ref) => {
           }
         }}
         fitView
+        // Don't shrink text past readable on load; zoom out by hand to see everything.
+        fitViewOptions={{ minZoom: 0.85 }}
         attributionPosition="bottom-right"
         className="json-flow-renderer"
         minZoom={0.1}
@@ -926,132 +1012,73 @@ const JsonGraphInner = forwardRef(({ data, onShowLogic }, ref) => {
         nodesConnectable={false}
         elementsSelectable={true}
       >
-        <Background variant="dots" color="#404040" gap={16} size={1.5} />
+        <Background variant="dots" color="var(--dots)" gap={16} size={1} />
         <Controls />
 
         {/* Features Button - Icon Only, Above Controls (Bottom Left) */}
         <button
-          className="graph-info-btn feature-icon-btn feature-btn-glow"
+          className="graph-icon-btn graph-features-btn"
           onClick={handleShowFeatures}
-          title="New Features Available!"
-          style={{
-            position: 'absolute',
-            bottom: 145, // roughly above the 4 control buttons
-            left: 15,
-            zIndex: 10,
-            padding: 8,
-            width: 36,
-            height: 36,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            background: '#2B2B2B',
-            border: '1px solid #555',
-            borderRadius: 4,
-            boxShadow: '0 2px 5px rgba(0,0,0,0.3)'
-          }}
+          title="Features"
+          aria-label="Features"
         >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ color: '#60a5fa' }}>
-            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
-          </svg>
+          <Icon name="list" />
         </button>
 
         {/* Deep Dive Button - Top Right with Auto-Collapse */}
-        <div className="graph-info-wrapper" style={{ position: 'absolute', top: 20, right: 20, zIndex: 10 }}>
+        <div className="graph-info-wrapper">
           <button
-            className="graph-info-btn"
+            className={`graph-info-btn ${(searchQuery || isSmallScreen) ? 'compact' : ''}`}
             onClick={onShowLogic}
-            title="How does this work?"
-            style={{
-              transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
-              maxWidth: (searchQuery || isSmallScreen) ? '42px' : '280px',
-              padding: (searchQuery || isSmallScreen) ? '8px' : '8px 16px',
-              overflow: 'hidden',
-              display: 'flex',
-              alignItems: 'center',
-              whiteSpace: 'nowrap'
-            }}
+            title="How the graph is built"
+            aria-label="How the graph is built"
           >
-            {/* Show Question Mark when searching, Info 'i' when expanded? Or just consistent Question Mark? */}
-            {/* User asked for Question Mark icon */}
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ minWidth: 20 }}>
-              <circle cx="12" cy="12" r="10" />
-              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
-              <line x1="12" y1="17" x2="12.01" y2="17" />
-            </svg>
-
-            <span
-              className="info-label"
-              style={{
-                marginLeft: 10,
-                opacity: (searchQuery || isSmallScreen) ? 0 : 1,
-                transition: 'opacity 0.2s',
-                pointerEvents: (searchQuery || isSmallScreen) ? 'none' : 'auto'
-              }}
-            >
-              Interested in a deep dive?
-            </span>
+            <Icon name="help" />
+            <span className="info-label">How it works</span>
           </button>
         </div>
 
         {/* Features Modal */}
         {showFeatures && (
           <div className="features-backdrop" onClick={() => setShowFeatures(false)}>
-            <div className="features-modal" onClick={e => e.stopPropagation()}>
+            <div className="features-modal" role="dialog" aria-labelledby="features-title" onClick={e => e.stopPropagation()}>
               <div className="features-header">
-                <h2>Power Features</h2>
-                <button className="close-btn" onClick={() => setShowFeatures(false)}>✕</button>
+                <h2 id="features-title">Features</h2>
+                <button className="close-btn" onClick={() => setShowFeatures(false)} aria-label="Close">
+                  <Icon name="x" />
+                </button>
               </div>
 
               <div className="feature-list">
                 <div className="feature-item">
-                  <div className="feature-icon-wrapper">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                      <path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                    </svg>
-                  </div>
+                  <Icon name="route" className="feature-icon" />
                   <div className="feature-content">
-                    <h4>Smart Trace on Hover</h4>
-                    <p>Hover over any node to simply visualize its full path from Root. Never get lost in deep JSON again.</p>
+                    <h4>Path on hover</h4>
+                    <p>Hover a node to see its full path from the root</p>
                   </div>
                 </div>
 
                 <div className="feature-item">
-                  <div className="feature-icon-wrapper" style={{ color: '#a855f7', borderColor: 'rgba(168, 85, 247, 0.2)', background: 'rgba(168, 85, 247, 0.1)' }}>
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M12 19V5M5 12l7-7 7 7" />
-                    </svg>
-                  </div>
+                  <Icon name="corner-up" className="feature-icon" />
                   <div className="feature-content">
-                    <h4>Context Navigation</h4>
-                    <p>Right-click any node to instantly jump to its <b>Parent</b>, <b>Main Section</b>, or back to <b>Root</b>.</p>
+                    <h4>Jump to</h4>
+                    <p>Right-click a node to jump to its parent, its top-level section or the root</p>
                   </div>
                 </div>
 
                 <div className="feature-item">
-                  <div className="feature-icon-wrapper" style={{ color: '#f59e0b', borderColor: 'rgba(245, 158, 11, 0.2)', background: 'rgba(245, 158, 11, 0.1)' }}>
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                    </svg>
-                  </div>
+                  <Icon name="search" className="feature-icon" />
                   <div className="feature-content">
-                    <h4>Deep Search</h4>
-                    <p>Type to find any key or value. Navigate results with <code>Enter</code> or <code>Arrow Keys</code> (Up/Down).</p>
+                    <h4>Search</h4>
+                    <p>Find any key or value. Move between matches with <kbd>Enter</kbd> or <kbd>↑</kbd> <kbd>↓</kbd></p>
                   </div>
                 </div>
 
                 <div className="feature-item">
-                  <div className="feature-icon-wrapper" style={{ color: '#10b981', borderColor: 'rgba(16, 185, 129, 0.2)', background: 'rgba(16, 185, 129, 0.1)' }}>
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M9 4H5a1 1 0 00-1 1v4a1 1 0 001 1h4a1 1 0 001-1V5a1 1 0 00-1-1z" />
-                      <path d="M9 14H5a1 1 0 00-1 1v4a1 1 0 001 1h4a1 1 0 001-1v-4a1 1 0 00-1-1z" />
-                      <path d="M4 6h1M4 16h1M9 6h11M9 16h11" />
-                    </svg>
-                  </div>
+                  <Icon name="tree" className="feature-icon" />
                   <div className="feature-content">
-                    <h4>Tree View <span className="feature-new-badge">NEW</span></h4>
-                    <p>Switch to a collapsible tree for a classic read: search, sort keys, copy any node's path, and flip large arrays into a sortable table.</p>
+                    <h4>Tree view <span className="feature-new-badge">New</span></h4>
+                    <p>Read the document as a collapsible tree. Search, sort keys, copy any path, and turn large arrays into a sortable table.</p>
                   </div>
                 </div>
               </div>
@@ -1065,7 +1092,7 @@ const JsonGraphInner = forwardRef(({ data, onShowLogic }, ref) => {
             style={{ top: contextMenu.y, left: contextMenu.x }}
             onMouseLeave={closeContextMenu}
           >
-            <div className="context-menu-header">Jump To</div>
+            <div className="context-menu-header">Jump to</div>
 
             {/* 1. Go to Parent */}
             {contextMenu.node.data.parentId ? (
@@ -1073,13 +1100,11 @@ const JsonGraphInner = forwardRef(({ data, onShowLogic }, ref) => {
                 className="context-menu-item"
                 onClick={() => handleJumpToNode(contextMenu.node.data.parentId)}
               >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M12 19V5M5 12l7-7 7 7" />
-                </svg>
-                Go to Parent
+                <Icon name="corner-up" />
+                Parent
               </div>
             ) : (
-              <div className="context-menu-item disabled" style={{ opacity: 0.5 }}>Is Root</div>
+              <div className="context-menu-item disabled">This is the root</div>
             )}
 
             {/* 2. Go to Main Section (if applicable and different from Parent) */}
@@ -1089,10 +1114,8 @@ const JsonGraphInner = forwardRef(({ data, onShowLogic }, ref) => {
                   className="context-menu-item"
                   onClick={() => handleJumpToNode(contextMenu.mainSection.id)}
                 >
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M4 6h16M4 12h16M4 18h7" />
-                  </svg>
-                  Go to {contextMenu.mainSection.data.label.split(' ')[0]}
+                  <Icon name="list" />
+                  {contextMenu.mainSection.data.label.replace(/^[▼▶]\s/, '').split(' ')[0]}
                 </div>
               )}
 
@@ -1103,10 +1126,8 @@ const JsonGraphInner = forwardRef(({ data, onShowLogic }, ref) => {
                   className="context-menu-item"
                   onClick={() => handleJumpToNode('node-0')}
                 >
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-                  </svg>
-                  Go to Root
+                  <Icon name="home" />
+                  Root
                 </div>
               )}
           </div>
@@ -1118,12 +1139,12 @@ const JsonGraphInner = forwardRef(({ data, onShowLogic }, ref) => {
             className="trace-tooltip"
             style={{ top: hoverInfo.y, left: hoverInfo.x }}
           >
-            <div className="trace-title">Logic Trace Path</div>
+            <div className="trace-title">Path</div>
             <div className="trace-path">
               {hoverInfo.path.map((segment, index) => (
                 <React.Fragment key={index}>
                   <span className="trace-segment">{segment}</span>
-                  <span className="trace-arrow">➞</span>
+                  <Icon name="chevron-right" size={12} className="trace-arrow" />
                 </React.Fragment>
               ))}
               <span className="trace-segment trace-current">{hoverInfo.label}</span>
